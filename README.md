@@ -4,7 +4,19 @@ Finds and counts red cells, white cells and platelets in a microscope photo, usi
 
 **Not a medical device.** It counts cells in one photo. It does not give a blood test result.
 
-![Demo](reports/demo.png)
+![Interactive demo](reports/demo.png)
+
+## Interactive demo
+
+Open `docs/index.html` in a browser. Nothing needs installing, and photos you add never leave your device.
+
+- **Explore:** tap any dot to zoom in, hide or show cell types, and change how strict the AI is.
+- **What the AI sees:** a glowing view of the network's heatmaps.
+- **Human labels:** compare the AI's finds with the dataset's boxes.
+- **You against the AI:** mark red cells yourself, then compare counts.
+- **Try your own photo:** the full network runs in the browser with TensorFlow.js.
+
+A test checks that the browser network matches the Python one on the same pixels. Browsers may open JPG files slightly differently, so a borderline cell can be counted differently.
 
 ## Results
 
@@ -48,7 +60,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Retrain with `python train.py`, which takes about 10 minutes without a GPU. Run tests with `pytest`.
+This starts a simpler Python version of the demo. Retrain with `python train.py`, which takes about 10 minutes without a GPU, then run `python export_web.py` to update the web demo. Run tests with `pytest`.
 
 ## Limitations
 
@@ -57,4 +69,4 @@ Retrain with `python train.py`, which takes about 10 minutes without a GPU. Run 
 
 ## Data
 
-[BCCD Dataset](https://github.com/Shenggan/BCCD_Dataset), MIT licence. The three sample photos come from its test set.
+[BCCD Dataset](https://github.com/Shenggan/BCCD_Dataset), MIT licence. The sample photos in `samples` and `docs` come from its test set. `docs/vendor` holds TensorFlow.js, Apache 2.0 licence.

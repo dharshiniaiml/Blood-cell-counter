@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blood cell counter</title>
+<meta name="claude:search" content="Colourful interactive demo of a neural network that finds and counts red cells, white cells and platelets in microscope photos. Tap cells to zoom, switch to a glowing heatmap view, play a counting game against the model, adjust its strictness, or test your own photo. Deep violet, pink, yellow and blue. Also a cell counting game or computer vision demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0b2e);--ink:light-dark(#2a1045,#f7efff);--soft:light-dark(#6a5680,#c4b1da);--line:light-dark(#e5d9ee,#432a63);--deep:#2e1150;--r:#ff4668;--w:#4d7dff;--p:#ffc928}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3,.num{font-family:Fredoka,Figtree,system-ui,sans-serif;font-weight:600}h1{font-size:clamp(34px,5.4vw,52px);line-height:1.05}h2{font-size:clamp(28px,4vw,40px);line-height:1.1}h3{font-size:22px}
+.band{padding:clamp(28px,4.5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.lead{max-width:62ch;margin-top:10px}
+button,.up{font:inherit;font-weight:600;min-height:44px;border-radius:22px;border:2px solid currentColor;background:transparent;color:inherit;padding:8px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:disabled{opacity:.45;cursor:default}:focus-visible,.up:focus-within{outline:3px solid var(--p);outline-offset:3px}
+input[type=range]{width:100%;height:32px;margin:0;cursor:pointer}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.photo{position:relative;border-radius:18px;overflow:hidden;background:#000;line-height:0}.photo img{width:100%;display:block}.photo canvas,.photo svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 13px Figtree,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--deep);color:#fff}.hero .lead{color:#e6d6f7}
+.lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);margin-top:24px;align-items:start}
+.tabs{margin-bottom:12px}.tabs button[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#fff}
+.photo.glow img{filter:brightness(.28) saturate(.6)}.photo canvas{opacity:0;transition:opacity .3s;mix-blend-mode:screen}.photo.glow canvas{opacity:1}
+.dot{cursor:pointer;animation:pop .35s both}@keyframes pop{from{opacity:0}}
+.thumbs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:12px}.thumbs button{padding:0;border-radius:10px;overflow:hidden;border:3px solid transparent;min-height:44px;background:#000}.thumbs button[aria-pressed=true]{border-color:var(--p)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.chip{border-radius:18px;padding:12px 18px 10px;color:#1d0833;margin-bottom:12px}.chip .t{display:flex;justify-content:space-between;align-items:center;gap:10px}.chip .num{font-size:52px;line-height:1}.chip.off{opacity:.45}.chip button{border:0;padding:0;font-size:18px;text-align:start}.chip label{display:block;font-size:14px}.chip input{accent-color:#1d0833}
+.zoom{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;margin-top:4px}.lens{width:104px;height:104px;border-radius:50%;border:4px solid #fff;background:#4a2a75;background-repeat:no-repeat}
+.up{background:var(--p);color:#1d0833;border-color:var(--p);margin-top:16px}.up input{position:absolute;opacity:0;width:1px;height:1px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}.thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}#chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.chip{padding:10px;margin:0}.chip .t{display:block}.chip .t button{display:flex;width:100%}.chip .num{font-size:40px}.chip button{font-size:15px}.chip label{font-size:13px;line-height:1.25}}
+</style>
+<header class="band hero"><div class="in">
+<h1>Meet the cells in a drop of blood</h1>
+<p class="lead">A neural network finds and counts every cell it recognises. Tap a dot to zoom in. Student project: these are counts in one photo, not a blood test result.</p>
+<div class="lab"><div>
+<div class="row tabs" id="views" role="group" aria-label="View"></div>
+<div class="photo" id="stage"><img id="pic" alt="Microscope photo of blood cells"><canvas id="heat" width="80" height="60"></canvas><svg id="marks"></svg></div>
+<p id="viewsay" style="margin-top:8px;color:#e6d6f7;min-height:3em"></p>
+<div class="thumbs" id="thumbs"></div></div>
+<div><div id="chips"></div>
+<div class="zoom"><div class="lens" id="lens"></div><p id="lenssay" aria-live="polite">Tap any dot on the photo to look closer.</p></div>
+<label class="up"><input type="file" id="file" accept="image/jpeg,image/png">Try your own photo</label>
+<p id="status" role="status" style="margin-top:10px;color:#e6d6f7">Use a stained blood smear photo. It stays on your device.</p></div></div>
+</div></header>
+
+<style>
+.game{background:var(--p);color:#2a1045}.game .solid{background:#2a1045;color:#fff;border-color:#2a1045}.gl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:22px;align-items:start}.game svg{cursor:crosshair;touch-action:manipulation}
+.score{display:grid;gap:10px;margin:16px 0}.score div{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2ch;gap:12px;align-items:center;font-weight:600}.score i{height:30px;border-radius:15px;background:#2a1045;min-width:4px;transition:width .5s}.score b{font-size:22px;text-align:right}
+@media(max-width:760px){.gl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="band game"><div class="in"><h2>You against the AI</h2>
+<p class="lead">Tap every red cell you can see. Tap a mark again to remove it. Then check your count.</p>
+<div class="gl"><div class="photo"><img id="gpic" alt="Microscope photo for the counting game"><svg id="gmarks"></svg></div>
+<div><p class="num" style="font-size:72px;line-height:1" id="gcount" aria-live="polite">0</p><p style="font-weight:600">red cells marked</p>
+<div class="row" style="margin-top:16px"><button class="solid" id="check">Check my count</button><button id="undo">Undo</button><button id="next">Next photo</button></div>
+<div id="gres" aria-live="polite"></div></div></div></div></section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));color:#1d0833}.three div{padding:clamp(24px,4vw,48px) max(3vw,16px)}.three svg{width:min(150px,60%);display:block;margin-bottom:14px}
+@media(max-width:760px){.three{grid-template-columns:minmax(0,1fr)}.three div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:0 18px;align-items:center}.three svg{width:90px;grid-row:span 2;margin:0}}
+</style>
+<section class="three" aria-label="The three kinds of cell">
+<div style="background:var(--r)"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="64" cy="66" r="48" fill="#b81f3e"/><circle cx="58" cy="58" r="48" fill="#ff8da1"/><circle cx="60" cy="60" r="23" fill="#ffc0cb"/><path d="M41 60a19 19 0 0 1 19-19" fill="none" stroke="#e8607a" stroke-width="5" stroke-linecap="round"/></svg><h3>Red cells</h3><p>Carry oxygen around the body. They look like discs with a pale centre.</p></div>
+<div style="background:#86a8ff"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="64" cy="65" r="50" fill="#4d64c4"/><circle cx="58" cy="58" r="50" fill="#dfe6ff"/><path d="M36 48c0-16 24-20 27-5 3 12 24 3 26 19 2 17-22 22-27 10-5-10-26-6-26-24z" fill="#5b2ea6"/><circle cx="48" cy="47" r="6" fill="#8a5fd0"/><g fill="#a9b8f5"><circle cx="30" cy="72" r="4"/><circle cx="44" cy="88" r="4"/><circle cx="80" cy="30" r="4"/><circle cx="66" cy="96" r="4"/></g></svg><h3>White cells</h3><p>Help fight infection. Purple stain makes the nucleus stand out.</p></div>
+<div style="background:#ffe08a"><svg viewBox="0 0 120 120" aria-hidden="true"><g fill="#b07a00"><path d="M30 44l16-12 18 8 2 20-18 10-18-8z"/><path d="M74 70l14-8 14 10-4 18-18 2-10-10z"/></g><g fill="#a565d8"><path d="M26 40l16-12 18 8 2 20-18 10-18-8z"/><path d="M70 66l14-8 14 10-4 18-18 2-10-10z"/><path d="M32 86l10-7 11 6-2 13-13 3-8-7z"/></g><circle cx="42" cy="44" r="5" fill="#d9b0f5"/><circle cx="84" cy="74" r="4" fill="#d9b0f5"/></svg><h3>Platelets</h3><p>Help blood to clot. They are the tiny purple specks between larger cells.</p></div>
+</section>
+
+<style>
+.pf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);margin-top:20px}.pf .tabs button[aria-pressed=true]{color:#1d0833}
+.m{margin:14px 0}.m span{display:flex;justify-content:space-between;font-weight:600}.m div{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.m i{display:block;height:100%;border-radius:9px;transition:width .25s}
+@media(max-width:760px){.pf{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="in"><h2>How strict should the AI be?</h2>
+<p class="lead" style="color:var(--soft)">A strict model makes fewer false finds but misses more cells. Move the slider to see the trade-off on <span id="tested"></span> test photos.</p>
+<div class="pf"><div><div class="row tabs" id="ptabs" role="group" aria-label="Cell type"></div>
+<label for="strict" style="font-weight:600">Minimum score: <span id="sv"></span></label><input type="range" id="strict" min="0" max="14" step="1">
+<div id="bars"></div></div>
+<div><svg id="chart" width="100%" height="300" role="img" aria-label="Precision and recall at each minimum score"></svg><p id="psay" style="margin-top:8px"></p></div></div>
+</div></section>
+</main>
+
+<footer class="band hero"><div class="in pf" style="margin-top:0"><div><h2>What to trust</h2><p class="lead">White cells are found well and platelets fairly well. Red cell scores are not a fair test, because many red cells in the dataset were never labelled. Turn on "Human labels" with the seventh photo to see it. The AI also misses cells in crowded groups.</p></div>
+<div><h2>How it works</h2><p class="lead">A U-Net style network with about 800,000 parameters, trained in TensorFlow on 205 photos. It draws one heatmap for each cell type, and each peak becomes a dot. Your own photo runs through the same network inside this page.</p><p class="lead">Photos: BCCD Dataset, MIT licence. By Dharshini B.</p></div></div></footer>
+
+<script src="data.js"></script><script src="cells.js"></script>
+<script>{
+const D=window.DATA,$=i=>document.getElementById(i),N=Cells.NAMES,pc=v=>Math.round(v*100)+'%';
+const T={RBC:['Red cells','#ff4668','red cell'],WBC:['White cells','#4d7dff','white cell'],Platelets:['Platelets','#ffc928','platelet']};
+const VIEWS={dots:['AI dots','Each dot is a cell the AI found.'],glow:['What the AI sees','Bright spots are where the network is most sure a cell is centred.'],labels:['Human labels','Boxes were drawn by people. Dots with no box are cells the AI found that nobody labelled, or its mistakes.']};
+let S={i:0,view:'dots',on:{RBC:true,WBC:true,Platelets:true},lim:{...D.thresholds},g:1,taps:[],done:false,pk:'WBC',st:{}};
+for(const n of N)D.scores[n]=D.scores[n].filter(r=>r[1]>0);
+for(const n of N)S.st[n]=D.scores[n].findIndex(r=>Math.abs(r[0]-D.thresholds[n])<.001);
+const P=D.photos.map(p=>({src:p.src,map:Float32Array.from(Cells.bytes(p.map),v=>v/255),cells:p.cells,w:640,h:480}));
+let own=null,sel=null;
+const cur=()=>own||P[S.i];
+$('thumbs').innerHTML=P.map((p,i)=>`<button data-i="${i}" aria-label="Photo ${i+1}"><img src="${p.src}" alt=""></button>`).join('');
+$('chips').innerHTML=N.map(n=>`<div class="chip" id="c-${n}" style="background:${T[n][1]}"><div class="t"><button data-n="${n}">${T[n][0]}</button><span class="num" id="n-${n}"></span></div><label for="l-${n}">Minimum score <b id="v-${n}"></b></label><input type="range" id="l-${n}" min="10" max="90"></div>`).join('');
+$('tested').textContent=D.tested;
+const box=(c,x,y,col)=>`<rect x="${(c[1]-c[3]/2)*x}" y="${(c[2]-c[4]/2)*y}" width="${c[3]*x}" height="${c[4]*y}" rx="8" fill="none" stroke="${col}" stroke-width="3"/>`;
+
+function photo(){
+ const p=cur(),f=Cells.peaks(p.map,S.lim),x=p.w/320,y=p.h/240,r=p.w/58;
+ if(S.view==='labels'&&!p.cells)S.view='dots';
+ if($('pic').src!==p.src)$('pic').src=p.src;
+ $('stage').className='photo'+(S.view==='glow'?' glow':'');$('marks').setAttribute('viewBox',`0 0 ${p.w} ${p.h}`);
+ $('views').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}" aria-pressed="${S.view===k}" ${k==='labels'&&!p.cells?'disabled':''}>${v[0]}</button>`).join('');
+ $('viewsay').textContent=VIEWS[S.view][1];
+ let s='';if(S.view==='labels')for(const c of p.cells)if(S.on[N[c[0]]])s+=box(c,x,y,T[N[c[0]]][1]);
+ for(const n of N){$('n-'+n).textContent=f[n].length;$('v-'+n).textContent=S.lim[n].toFixed(2);$('l-'+n).value=Math.round(S.lim[n]*100);$('c-'+n).classList.toggle('off',!S.on[n]);document.querySelector(`[data-n=${n}]`).setAttribute('aria-pressed',S.on[n]);
+  if(S.on[n]&&S.view!=='glow')f[n].forEach(c=>{const cx=c[0]*x,cy=c[1]*y;s+=`<g class="dot" data-c="${n},${cx},${cy},${c[2]}"><circle cx="${cx}" cy="${cy}" r="${r*2.2}" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${T[n][1]}" stroke="#fff" stroke-width="${r*.3}"/></g>`})}
+ if(sel)s+=`<circle cx="${sel[1]}" cy="${sel[2]}" r="${r*2.3}" fill="none" stroke="#fff" stroke-width="${r*.4}" stroke-dasharray="${r*.7}"/>`;
+ $('marks').innerHTML=s;[...$('thumbs').children].forEach((b,i)=>b.setAttribute('aria-pressed',!own&&i===S.i));
+ const g=$('heat').getContext('2d'),im=g.createImageData(80,60),C=[[255,70,104],[77,125,255],[255,201,40]];
+ for(let i=0;i<4800;i++){let a=0;for(let k=0;k<3;k++)if(S.on[N[k]]){const v=Math.min(1,p.map[i*3+k]*1.5);a=Math.max(a,v);for(let q=0;q<3;q++)im.data[i*4+q]=Math.min(255,im.data[i*4+q]+C[k][q]*v)}im.data[i*4+3]=255*Math.min(1,a*1.2)}
+ g.putImageData(im,0,0);
+ const L=$('lens');if(sel){const z=104/(p.w/4.5);L.style.backgroundImage=`url(${p.src})`;L.style.backgroundSize=`${p.w*z}px ${p.h*z}px`;L.style.backgroundPosition=`${48-sel[1]*z}px ${48-sel[2]*z}px`;L.style.borderColor=T[sel[0]][1];$('lenssay').textContent=`The AI thinks this is a ${T[sel[0]][2]}. Score: ${(+sel[3]).toFixed(2)} out of 1.`}
+ else{L.style.backgroundImage='none';L.style.borderColor='#fff';$('lenssay').textContent='Tap any dot on the photo to look closer.'}
+}
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;photo();keep();$('views').querySelector(`[data-v=${v}]`).focus()}};
+$('marks').onclick=e=>{const c=e.target.closest('[data-c]');if(c){sel=c.dataset.c.split(',');sel=[sel[0],+sel[1],+sel[2],+sel[3]];photo()}};
+$('thumbs').onclick=e=>{const b=e.target.closest('button');if(b){own=null;sel=null;S.i=+b.dataset.i;S.lim={...D.thresholds};photo();keep()}};
+$('chips').onclick=e=>{const n=e.target.dataset.n;if(n){S.on[n]=!S.on[n];sel=null;photo();keep()}};
+$('chips').oninput=e=>{S.lim[e.target.id.slice(2)]=e.target.value/100;sel=null;photo();keep()};
+
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
+let ready;
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;const say=t=>$('status').textContent=t;$('file').disabled=true;
+ try{
+  say('Opening your photo');const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode().catch(()=>{throw Error('photo')});
+  if(Math.min(im.naturalWidth,im.naturalHeight)<100)throw Error('small');
+  if(!window.tf||!window.WEIGHTS)say('Loading the network, about 4 MB. This happens once.');
+  ready||=Promise.all([load('vendor/tf.min.js'),load('weights.js')]).catch(x=>{ready=null;throw x});await ready;await tf.ready();
+  say('Looking for cells');await new Promise(r=>setTimeout(r,40));
+  // Shrink in halves, then average 2 x 2, to match the resizing used in training.
+  let c=im,w=im.naturalWidth,h=im.naturalHeight;const shrink=(a,b)=>{const k=document.createElement('canvas');k.width=a;k.height=b;k.getContext('2d',{willReadFrequently:true}).drawImage(c,0,0,a,b);c=k;w=a;h=b};
+  while(w>1280&&h>960)shrink(Math.ceil(w/2),Math.ceil(h/2));shrink(640,480);
+  const d=c.getContext('2d').getImageData(0,0,640,480).data,rgb=new Float32Array(240*320*3);
+  for(let y=0;y<240;y++)for(let x=0;x<320;x++)for(let q=0;q<3;q++){const a=(y*2*640+x*2)*4+q;rgb[(y*320+x)*3+q]=(d[a]+d[a+4]+d[a+2560]+d[a+2564])/4}
+  const t=performance.now(),map=await Cells.run(rgb);if(own)URL.revokeObjectURL(own.src);
+  own={src:url,map,w:640,h:Math.round(640*im.naturalHeight/im.naturalWidth)};sel=null;S.lim={...D.thresholds};photo();
+  say(`Done in ${((performance.now()-t)/1000).toFixed(1)} seconds. Counts are only meaningful for photos like the samples.`);
+ }catch(x){say({photo:"This photo couldn't be opened. Try a JPG or PNG.",small:'This photo is too small. Use one at least 100 pixels wide and tall.',load:"The network couldn't be loaded. Check your connection and try again."}[x.message]||"This browser couldn't run the network. Try a recent version of Chrome.")}
+ $('file').disabled=false;
+};
+
+function game(){
+ const p=P[S.g],f=Cells.peaks(p.map,D.thresholds).RBC,lab=p.cells.filter(c=>c[0]===0);
+ if($('gpic').src!==p.src)$('gpic').src=p.src;$('gmarks').setAttribute('viewBox','0 0 640 480');
+ let s='';if(S.done){for(const c of f)s+=`<circle cx="${c[0]*2}" cy="${c[1]*2}" r="17" fill="none" stroke="#ff4668" stroke-width="5"/>`}
+ S.taps.forEach(t=>s+=`<circle cx="${t[0]}" cy="${t[1]}" r="10" fill="#ffc928" stroke="#2a1045" stroke-width="4"/>`);$('gmarks').innerHTML=s;
+ $('gcount').textContent=S.taps.length;$('check').disabled=S.done||!S.taps.length;$('undo').disabled=S.done||!S.taps.length;
+ if(!S.done){$('gres').innerHTML='';return}
+ const used=new Set();let both=0;for(const t of S.taps){let b=-1,bd=42;f.forEach((c,i)=>{const d=Math.hypot(c[0]*2-t[0],c[1]*2-t[1]);if(!used.has(i)&&d<bd){bd=d;b=i}});if(b>=0){used.add(b);both++}}
+ const rows=[['You',S.taps.length],['AI',f.length],['Dataset labels',lab.length]],m=Math.max(...rows.map(r=>r[1]),1);
+ $('gres').innerHTML=`<div class="score">${rows.map(r=>`<div><span>${r[0]}</span><i style="width:${r[1]/m*100}%"></i><b>${r[1]}</b></div>`).join('')}</div><p>You and the AI agreed on <b>${both}</b> cells. Pink rings show the AI's finds. ${S.taps.length>f.length?'You marked more cells than the AI. It often misses crowded ones.':f.length>S.taps.length?'The AI marked more. Look for rings without your yellow dot.':'Same total. Check whether you chose the same cells.'}</p>`;
+}
+$('gmarks').onclick=e=>{if(S.done)return;const b=$('gmarks').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*640,y=(e.clientY-b.top)/b.height*480,i=S.taps.findIndex(t=>Math.hypot(t[0]-x,t[1]-y)<18);i>=0?S.taps.splice(i,1):S.taps.push([Math.round(x),Math.round(y)]);game();keep()};
+$('check').onclick=()=>{S.done=true;game();keep()};$('undo').onclick=()=>{S.taps.pop();game();keep()};$('next').onclick=()=>{S.g=(S.g+1)%P.length;S.taps=[];S.done=false;game();keep()};
+
+function perf(){
+ const n=S.pk,R=D.scores[n],r=R[Math.min(S.st[n],R.length-1)],c=T[n][1];
+ $('ptabs').innerHTML=N.map(k=>`<button data-k="${k}" aria-pressed="${k===n}" style="${k===n?`background:${T[k][1]};border-color:${T[k][1]}`:''}">${T[k][0]}</button>`).join('');
+ $('strict').max=R.length-1;$('strict').value=S.st[n];$('strict').style.accentColor=c;$('sv').textContent=r[0].toFixed(2)+(Math.abs(r[0]-D.thresholds[n])<.001?' (chosen setting)':'');
+ $('bars').innerHTML=[['Precision: finds that are correct',r[2]],['Recall: labelled cells found',r[3]],['F1: balance of both',r[4]]].map(b=>`<div class="m"><span>${b[0]}<b>${pc(b[1])}</b></span><div><i style="width:${b[1]*100}%;background:${c}"></i></div></div>`).join('');
+ const hits=Math.round(r[3]*D.labelled[n]);$('psay').textContent=`${r[1]} finds: ${hits} match a label and ${r[1]-hits} don't. ${D.labelled[n]-hits} labelled cells are missed.`+(n==='RBC'?' Many red cells have no label, so real finds are counted as wrong.':'');
+ const svg=$('chart'),W=svg.clientWidth||340,H=300,X=v=>44+(W-60)*(v-.1)/.7,Y=v=>14+(H-64)*(1-v);let s='';
+ for(const t of[0,.25,.5,.75,1])s+=`<line x1="44" x2="${W-16}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="36" y="${Y(t)+4}" text-anchor="end" fill="var(--soft)">${pc(t)}</text>`;
+ for(const t of[.2,.4,.6,.8])s+=`<text x="${X(t)}" y="${H-30}" text-anchor="middle" fill="var(--soft)">${t}</text>`;
+ const path=k=>R.map((q,i)=>(i?'L':'M')+X(q[0])+' '+Y(q[k])).join('');
+ s+=`<text x="${(W+28)/2}" y="${H-8}" text-anchor="middle" fill="var(--soft)">Minimum score</text><line x1="${X(r[0])}" x2="${X(r[0])}" y1="${Y(1)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4"/><path d="${path(2)}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/><path d="${path(3)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 5"/><circle cx="${X(r[0])}" cy="${Y(r[2])}" r="8" fill="${c}" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(r[0])}" cy="${Y(r[3])}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><g fill="var(--ink)"><path d="M52 ${Y(.13)}h26" stroke="${c}" stroke-width="5"/><text x="86" y="${Y(.13)+4}">Precision</text><path d="M52 ${Y(.05)}h26" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 5"/><text x="86" y="${Y(.05)+4}">Recall</text></g>`;
+ svg.innerHTML=s;
+}
+$('ptabs').onclick=e=>{const k=e.target.dataset.k;if(k){S.pk=k;perf();keep();$('ptabs').querySelector(`[data-k=${k}]`).focus()}};$('strict').oninput=e=>{S.st[S.pk]=+e.target.value;perf();keep()};
+function keep(){try{window.claude?.hot?.snapshot(()=>S)}catch{}}
+const start=d=>{if(d?.lim)S={...S,...d};photo();game();perf()};start();window.claude?.hot?.ready?.(start);
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;perf()}});
+}</script></body></html>
