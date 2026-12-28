@@ -4,11 +4,13 @@ Finds and counts red cells, white cells and platelets in a microscope photo, usi
 
 **Not a medical device.** It counts cells in one photo. It does not give a blood test result.
 
-![Interactive demo](reports/demo.png)
+<a href="https://dharshiniaiml.github.io/Blood-cell-counter/"><img src="assets/preview.gif" width="100%" alt="Tapping cells and counting them against the AI. Open the live demo."></a>
+
+<p align="center"><a href="https://dharshiniaiml.github.io/Blood-cell-counter/"><img src="assets/open-demo.svg" height="52" alt="Play against the AI"></a></p>
 
 ## Interactive demo
 
-Open `docs/index.html` in a browser. Nothing needs installing, and photos you add never leave your device.
+[Open the live demo](https://dharshiniaiml.github.io/Blood-cell-counter/) on a phone or computer. Nothing needs installing, and photos you add never leave your device.
 
 - **Explore:** tap any dot to zoom in, hide or show cell types, and change how strict the AI is.
 - **What the AI sees:** a glowing view of the network's heatmaps.
@@ -70,3 +72,7 @@ This starts a simpler Python version of the demo. Retrain with `python train.py`
 ## Data
 
 [BCCD Dataset](https://github.com/Shenggan/BCCD_Dataset), MIT licence. The sample photos in `samples` and `docs` come from its test set. `docs/vendor` holds TensorFlow.js, Apache 2.0 licence.
+
+## More of my projects
+
+[Hospital readmission risk](https://github.com/dharshiniaiml/Hospital-readmission-risk) · [Dengue early warning](https://github.com/dharshiniaiml/Dengue-early-warning) · [MissionReady](https://github.com/dharshiniaiml/MissionReadyconvoyplanner) · [All projects](https://github.com/dharshiniaiml/dharshiniaiml)
