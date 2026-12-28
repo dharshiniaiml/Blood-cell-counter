@@ -1,0 +1,42 @@
+{
+  "images": {
+    "train": 205,
+    "val": 87,
+    "test": 72
+  },
+  "parameters": 801603,
+  "thresholds": {
+    "RBC": 0.3,
+    "WBC": 0.2,
+    "Platelets": 0.45
+  },
+  "test": {
+    "RBC": {
+      "labelled": 805,
+      "found": 988,
+      "precision": 0.7075,
+      "recall": 0.8683,
+      "f1": 0.7797,
+      "count_error": 4.153,
+      "count_error_if_guessing_usual_count": 3.153
+    },
+    "WBC": {
+      "labelled": 71,
+      "found": 75,
+      "precision": 0.9467,
+      "recall": 1.0,
+      "f1": 0.9726,
+      "count_error": 0.056,
+      "count_error_if_guessing_usual_count": 0.097
+    },
+    "Platelets": {
+      "labelled": 69,
+      "found": 71,
+      "precision": 0.8169,
+      "recall": 0.8406,
+      "f1": 0.8286,
+      "count_error": 0.333,
+      "count_error_if_guessing_usual_count": 0.875
+    }
+  }
+}
